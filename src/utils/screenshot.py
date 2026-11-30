@@ -3,7 +3,7 @@
 import asyncio
 
 from src.env_settings import settings
-from src.services.resources import S3Storage
+from src.services.clients import S3Storage
 
 SCREENSHOT_KEY = "index.png"
 

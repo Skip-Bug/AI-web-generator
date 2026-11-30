@@ -6,7 +6,7 @@ from botocore.exceptions import ClientError
 
 from src.api.sites.schemas import SiteResponse
 from src.env_settings import settings
-from src.services.resources import S3Storage
+from src.services.clients import S3Storage
 
 CARD_KEY = "sites/1.json"
 

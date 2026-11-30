@@ -8,7 +8,7 @@ from src.api.docs.routers import docs_router
 from src.api.sites.routers import sites_router
 from src.api.users.routers import users_router
 from src.env_settings import settings
-from src.services.resources import (
+from src.services.clients import (
     S3Storage,
     build_deepseek_client,
     build_unsplash_client,
