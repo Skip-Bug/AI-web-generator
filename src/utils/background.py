@@ -1,3 +1,5 @@
+"""Запуск задач в фоновом режиме."""
+
 import asyncio
 from collections.abc import Coroutine
 from typing import Any

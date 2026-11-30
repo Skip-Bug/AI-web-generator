@@ -1,8 +1,8 @@
 import asyncio
 from collections.abc import AsyncGenerator
 
-from src.services.background import run_in_background
 from src.services.site_builder import get_html_stream
+from src.utils.background import run_in_background
 
 
 async def _produce_html(

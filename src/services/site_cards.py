@@ -16,11 +16,12 @@ def get_mock_site() -> SiteResponse:
     if settings.save_mode:
         html_url = settings.output_index_url
         download_url = html_url
+        screenshot_url = settings.output_screenshot_url
     else:
         s3_settings = settings.s3_settings
         html_url = s3_settings.get_object_url("index.html")
         download_url = s3_settings.get_object_url("index.html", download=True)
-
+        screenshot_url = s3_settings.get_object_url("index.png")
     return SiteResponse(
         id=1,
         title="Стегозавры: Гиганты Юрского периода",
@@ -29,7 +30,7 @@ def get_mock_site() -> SiteResponse:
         updated_at=datetime.fromisoformat("2025-06-15T18:29:56+00:00"),
         html_code_url=html_url,
         html_code_download_url=download_url,
-        screenshot_url=f"{settings.stub_url}/screenshot.jpg",
+        screenshot_url=screenshot_url,
     )
 
 

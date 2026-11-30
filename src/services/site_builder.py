@@ -2,12 +2,13 @@ import asyncio
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
-from anyio import CancelScope
 from fastapi import HTTPException
 from html_page_generator import AsyncPageGenerator
 
 from src.env_settings import settings
-from src.services.resources import S3Storage
+from src.utils.background import run_in_background
+from src.utils.html_storage import save_html
+from src.utils.screenshot import save_screenshot, take_screenshot
 
 
 def is_html_complete(html_code: str | None) -> bool:
@@ -30,53 +31,6 @@ async def _stream_with_title(
             title_logged = True
 
         yield chunk
-
-
-async def _save_local(
-    html_content: str,
-    output_path: Path | None = None,
-) -> None:
-    """Сохраняем локально"""
-    if output_path is None:
-        output_path = settings.html_output_path
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    await asyncio.to_thread(
-        output_path.write_text,
-        html_content,
-        encoding="utf-8",
-    )
-    print(f"[INFO] HTML сохранён локально: {output_path.absolute()}")
-
-
-async def _save_s3(
-    html_content: str,
-) -> None:
-    """Сохраняем в хранилище S3"""
-    s3_settings = settings.s3_settings
-    s3_client = S3Storage.get_initialized_instance()
-
-    await s3_client.put_object(  # type: ignore
-        Bucket=s3_settings.bucket_name,
-        Key="index.html",
-        Body=html_content.encode("utf-8"),
-        ContentType="text/html",
-        ContentDisposition="inline",
-    )
-    print(f"[INFO] HTML сохранён в S3: {s3_settings.bucket_name}/index.html")
-
-
-async def save_html(
-    html_content: str,
-    output_path: Path | None = None,
-) -> None:
-    """Сохраняет готовый HTML в файл."""
-    if not html_content:
-        return
-    with CancelScope(shield=True):
-        if settings.save_mode:
-            await _save_local(html_content, output_path)
-        else:
-            await _save_s3(html_content)
 
 
 async def stream_stub_html(
@@ -109,6 +63,7 @@ async def stream_page(
         html_code = generator.html_page.html_code
         if is_html_complete(html_code):
             await save_html(html_code)
+            run_in_background(save_screenshot(await take_screenshot()))
         else:
             print("[WARN] Получен неполный HTML. Файл не сохранён.")
 

@@ -15,6 +15,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class DeepSeekSettings(BaseModel):
+    """Настройки доступа к модели DeepSeek для генерации HTML."""
+
     model_config = ConfigDict(extra="forbid")
     api_key: SecretStr
     max_connections: PositiveInt | None = None
@@ -24,6 +26,8 @@ class DeepSeekSettings(BaseModel):
 
 
 class UnsplashSettings(BaseModel):
+    """Настройки клиента Unsplash для стоковых изображений."""
+
     model_config = ConfigDict(extra="forbid")
     api_key: SecretStr
     max_connections: PositiveInt | None = None
@@ -32,6 +36,8 @@ class UnsplashSettings(BaseModel):
 
 
 class S3Settings(BaseModel):
+    """Настройки S3-совместимого хранилища сгенерированных сайтов."""
+
     model_config = ConfigDict(extra="forbid")
     endpoint_url: AnyHttpUrl
     access_key_id: SecretStr
@@ -60,6 +66,8 @@ class S3Settings(BaseModel):
 
 
 class Settings(BaseSettings):
+    """Основные настройки приложения, пути и режимы работы."""
+
     api_prefix: str = "/frontend-api"
     base_url: str = "http://127.0.0.1:8000"
 
@@ -82,30 +90,51 @@ class Settings(BaseSettings):
         return self.stub_dir / "Стегозавры_ Гиганты Юрского периода.html"
 
     @property
+    def screenshot_stub_path(self) -> Path:
+        """Путь к файлу-заглушке скриншота."""
+        return self.stub_dir / "screenshot.jpg"
+
+    @property
+    def output_screenshot_path(self) -> Path:
+        """Локальный путь для сохранения скриншота."""
+        return self.output_dir / "index.png"
+
+    @property
+    def output_screenshot_url(self) -> str:
+        """Ссылка на локальный сгенерированный скриншот."""
+        url_builder = furl(self.base_url)
+        url_builder.path.add("output")
+        url_builder.path.add("index.png")
+        return url_builder.url
+
+    @property
     def api_url(self) -> str:
-        f = furl(self.base_url)
-        f.path.add(self.api_prefix)
-        return f.url
+        """Базовый URL фронтенд-API."""
+        url_builder = furl(self.base_url)
+        url_builder.path.add(self.api_prefix)
+        return url_builder.url
 
     @property
     def stub_url(self) -> str:
-        f = furl(self.base_url)
-        f.path.add("stub")
-        return f.url
+        """URL директории со статичными заглушками."""
+        url_builder = furl(self.base_url)
+        url_builder.path.add("stub")
+        return url_builder.url
 
     @property
     def output_url(self) -> str:
-        f = furl(self.base_url)
-        f.path.add("output")
-        return f.url
+        """URL директории с результатами генерации."""
+        url_builder = furl(self.base_url)
+        url_builder.path.add("output")
+        return url_builder.url
 
     @property
     def output_index_url(self) -> str:
         """Прямая ссылка на локальный сгенерированный файл."""
-        f = furl(self.base_url)
-        f.path.add("output")
-        f.path.add("index.html")
-        return f.url
+        url_builder = furl(self.base_url)
+        url_builder.path.add("output")
+        url_builder.path.add("index.html")
+        return url_builder.url
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
@@ -119,12 +148,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_storage_settings(self):
+        """Требует настройки S3, когда SAVE_MODE=false."""
         if not self.save_mode and self.s3 is None:
             raise ValueError("S3 settings are required when SAVE_MODE=false")
         return self
 
     @property
     def s3_settings(self) -> S3Settings:
+        """Возвращает настройки S3, если хранилище сконфигурировано."""
         if self.s3 is None:
             raise RuntimeError("S3 settings are not configured")
         return self.s3

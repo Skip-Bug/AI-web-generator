@@ -8,6 +8,7 @@ from aiobotocore.config import AioConfig
 from html_page_generator import AsyncDeepseekClient, AsyncUnsplashClient
 
 from src.env_settings import DeepSeekSettings, S3Settings, UnsplashSettings
+from src.utils.s3 import ensure_public_bucket
 
 
 @asynccontextmanager
@@ -71,7 +72,9 @@ class S3Storage:
             config=config,
         ) as client:
             cls._instance = client
+
             try:
+                await ensure_public_bucket(client, s.bucket_name)
                 yield
             finally:
                 cls._instance = None
