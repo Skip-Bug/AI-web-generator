@@ -87,6 +87,14 @@ cp example.env .env
 
 **Параметры:** `S3__ENDPOINT_URL`, `S3__ACCESS_KEY_ID`, `S3__SECRET_ACCESS_KEY`, `S3__BUCKET_NAME` и другие — в [`example.env`](./example.env).
 
+### Gotenberg (Скриншоты)
+
+Генерация PNG-скриншотов сгенерированных HTML-страниц через демо-версию API.
+
+**API-URL:** [demo.gotenberg.dev](https://demo.gotenberg.dev) — демо-версия, без локального запуска.
+
+**Параметры:** `GOTENBERG__BASE_URL`, `GOTENBERG__WIDTH`, `GOTENBERG__TIMEOUT`, `GOTENBERG__WAIT_DELAY` и другие — в [`example.env`](./example.env).
+
 ## 🏃 Запуск
 
 ```shell
