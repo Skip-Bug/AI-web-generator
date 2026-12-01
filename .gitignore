@@ -9,3 +9,5 @@ tmp*
 /frontend
 /output
 /tests
+test.html
+test.py

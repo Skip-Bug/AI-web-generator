@@ -3,14 +3,22 @@
 import asyncio
 
 from src.env_settings import settings
-from src.services.clients import S3Storage
+from src.services.clients import GotenbergClient, S3Storage
 
 SCREENSHOT_KEY = "index.png"
 
 
-async def take_screenshot() -> bytes:
-    """Возвращает байты скриншота страницы."""
-    return await asyncio.to_thread(settings.screenshot_stub_path.read_bytes)
+async def generate_screenshot(html_content: str) -> bytes:
+    """Возвращает байты скриншота (реального или заглушки)."""
+    if settings.mock_mode:
+        return await asyncio.to_thread(settings.screenshot_stub_path.read_bytes)
+
+    gotenberg = GotenbergClient.get_initialized_instance()
+    return await gotenberg.screenshot_html(
+        index_html=html_content,
+        width=settings.gotenberg.width,
+        wait_delay=settings.gotenberg.wait_delay,
+    )
 
 
 async def save_screenshot(file_content: bytes) -> None:
@@ -21,6 +29,17 @@ async def save_screenshot(file_content: bytes) -> None:
         await _save_screenshot_local(file_content)
     else:
         await _save_screenshot_s3(file_content)
+
+
+async def take_screenshot(html_code: str) -> None:
+    """Фоновая задача: Создаёт скриншот и сохраняет его локально или в S3."""
+    print("[DEBUG] take_screenshot: старт")
+    try:
+        screenshot_bytes = await generate_screenshot(html_code)
+        print(f"[DEBUG] take_screenshot: получено байт {len(screenshot_bytes)}")
+        await save_screenshot(screenshot_bytes)
+    except Exception as exc:
+        print(f"[ERROR] Ошибка при создании/сохранении скриншота: {exc}")
 
 
 async def _save_screenshot_local(file_content: bytes) -> None:

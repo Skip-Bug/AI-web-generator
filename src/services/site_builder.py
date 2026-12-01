@@ -8,7 +8,7 @@ from html_page_generator import AsyncPageGenerator
 from src.env_settings import settings
 from src.utils.background import run_in_background
 from src.utils.html_storage import save_html
-from src.utils.screenshot import save_screenshot, take_screenshot
+from src.utils.screenshot import take_screenshot
 
 
 def is_html_complete(html_code: str | None) -> bool:
@@ -48,7 +48,12 @@ async def stream_stub_html(
             yield chunk
             await asyncio.sleep(0.05)
     finally:
-        await save_html(html_content)
+        try:
+            await save_html(html_content)
+            print("[DEBUG] Запускаю фоновую задачу скриншота...")
+            run_in_background(take_screenshot(html_content))
+        except Exception as exc:
+            print(f"[ERROR] Ошибка при сохранении: {exc}")
 
 
 async def stream_page(
@@ -63,7 +68,8 @@ async def stream_page(
         html_code = generator.html_page.html_code
         if is_html_complete(html_code):
             await save_html(html_code)
-            run_in_background(save_screenshot(await take_screenshot()))
+            print("[DEBUG] Запускаю фоновую задачу скриншота...")
+            run_in_background(take_screenshot(html_code))
         else:
             print("[WARN] Получен неполный HTML. Файл не сохранён.")
 

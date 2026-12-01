@@ -5,9 +5,10 @@ import aioboto3
 import httpx
 from aiobotocore.client import AioBaseClient
 from aiobotocore.config import AioConfig
+from gotenberg_api import ScreenshotHTMLRequest
 from html_page_generator import AsyncDeepseekClient, AsyncUnsplashClient
 
-from src.env_settings import DeepSeekSettings, S3Settings, UnsplashSettings
+from src.env_settings import DeepSeekSettings, GotenbergSettings, S3Settings, UnsplashSettings
 from src.utils.s3 import ensure_public_bucket
 
 
@@ -85,3 +86,44 @@ class S3Storage:
         if cls._instance is None:
             raise RuntimeError("S3 клиент не инициализирован. Проверь lifespan.")
         return cls._instance
+
+
+class GotenbergClient(httpx.AsyncClient):
+    """Синглтон-клиент для Gotenberg по образцу остальных клиентов."""
+
+    _initialized_instance: "GotenbergClient | None" = None
+
+    @classmethod
+    @asynccontextmanager
+    async def setup(cls, s: GotenbergSettings) -> AsyncGenerator[None]:
+        cls._initialized_instance = cls(
+            base_url=str(s.base_url),
+            timeout=s.timeout,
+            limits=httpx.Limits(max_connections=s.max_connections),
+        )
+        async with cls._initialized_instance:
+            yield
+        cls._initialized_instance = None
+
+    @classmethod
+    def get_initialized_instance(cls) -> "GotenbergClient":
+        if client := cls._initialized_instance:
+            return client
+        raise RuntimeError(
+            "Клиент GotenbergClient не был проинициализирован. "
+        )
+
+    async def screenshot_html(
+        self,
+        index_html: str,
+        width: int,
+        wait_delay: float = 2.0,
+    ) -> bytes:
+        """Метод-обертка над ScreenshotHTMLRequest."""
+        request = ScreenshotHTMLRequest(
+            index_html=index_html,
+            width=width,
+            format="png",
+            wait_delay=wait_delay,
+        )
+        return await request.asend(self)

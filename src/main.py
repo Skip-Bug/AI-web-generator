@@ -9,6 +9,7 @@ from src.api.sites.routers import sites_router
 from src.api.users.routers import users_router
 from src.env_settings import settings
 from src.services.clients import (
+    GotenbergClient,
     S3Storage,
     build_deepseek_client,
     build_unsplash_client,
@@ -31,11 +32,30 @@ api_app.include_router(sites_router)
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     async with AsyncExitStack() as stack:
         if not settings.save_mode:
-            await stack.enter_async_context(S3Storage.setup(settings.s3_settings))
+            await stack.enter_async_context(
+                S3Storage.setup(
+                    settings.s3_settings,
+                )
+            )
 
-        await stack.enter_async_context(build_unsplash_client(settings.unsplash))
+        await stack.enter_async_context(
+            build_unsplash_client(
+                settings.unsplash,
+            )
+        )
 
-        await stack.enter_async_context(build_deepseek_client(settings.deepseek))
+        await stack.enter_async_context(
+            build_deepseek_client(
+                settings.deepseek,
+            )
+        )
+
+        if not settings.mock_mode:
+            await stack.enter_async_context(
+                GotenbergClient.setup(
+                    settings.gotenberg,
+                )
+            )
 
         try:
             yield

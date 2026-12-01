@@ -5,6 +5,7 @@ from pydantic import (
     AnyHttpUrl,
     BaseModel,
     ConfigDict,
+    PositiveFloat,
     PositiveInt,
     SecretStr,
     model_validator,
@@ -63,6 +64,17 @@ class S3Settings(BaseModel):
         url_builder = furl(str(self.endpoint_url))
         url_builder.path.add(self.bucket_name)
         return url_builder.url
+
+
+class GotenbergSettings(BaseModel):
+    """Настройки клиента Gotenberg для генерации скриншотов."""
+
+    model_config = ConfigDict(extra="forbid")
+    base_url: AnyHttpUrl
+    width: PositiveInt = 1000
+    timeout: PositiveInt = 30
+    max_connections: PositiveInt = 10
+    wait_delay: PositiveFloat = 5
 
 
 class Settings(BaseSettings):
@@ -145,6 +157,7 @@ class Settings(BaseSettings):
     deepseek: DeepSeekSettings
     unsplash: UnsplashSettings
     s3: S3Settings | None = None
+    gotenberg: GotenbergSettings
 
     @model_validator(mode="after")
     def validate_storage_settings(self):
