@@ -61,5 +61,6 @@ async def _save_screenshot_s3(file_content: bytes) -> None:
         Body=file_content,
         ContentType="image/png",
         ContentDisposition="inline",
+        CacheControl="no-cache, no-store, must-revalidate",
     )
     print(f"[INFO] Скриншот сохранён в S3: {s3_settings.bucket_name}/{SCREENSHOT_KEY}")

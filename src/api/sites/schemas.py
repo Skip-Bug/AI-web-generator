@@ -100,3 +100,7 @@ class CreateSiteRequest(CamelCaseModel):
 
 class SiteGenerationRequest(CamelCaseModel):
     prompt: Prompt
+
+
+class PatchSiteTitleRequest(CamelCaseModel):
+    title: SiteTitle

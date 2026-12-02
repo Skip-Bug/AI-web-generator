@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from html_page_generator import AsyncPageGenerator
 
 from src.env_settings import settings
+from src.services.site_cards import update_site_title
 from src.utils.background import run_in_background
 from src.utils.html_storage import save_html
 from src.utils.screenshot import take_screenshot
@@ -68,6 +69,10 @@ async def stream_page(
         html_code = generator.html_page.html_code
         if is_html_complete(html_code):
             await save_html(html_code)
+            title = generator.html_page.title
+            if title:
+                await update_site_title(title)
+            print(f"[INFO] Название карточки обновлено: {title}")
             print("[DEBUG] Запускаю фоновую задачу скриншота...")
             run_in_background(take_screenshot(html_code))
         else:

@@ -80,3 +80,18 @@ async def load_site_card() -> dict | None:
         raw = await resp["Body"].read()
 
     return json.loads(raw)
+
+
+async def update_site_title(title: str) -> SiteResponse | None:
+    """Обновляет название карточки сайта."""
+    card = await load_site_card()
+
+    if card is None:
+        return None
+
+    card["title"] = title
+    card["updated_at"] = datetime.now().astimezone().isoformat()
+
+    await save_site_card(card)
+
+    return SiteResponse(**card)

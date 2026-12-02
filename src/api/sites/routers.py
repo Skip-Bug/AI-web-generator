@@ -4,11 +4,12 @@ from fastapi.responses import StreamingResponse
 from src.api.sites.schemas import (
     CreateSiteRequest,
     GeneratedSitesResponse,
+    PatchSiteTitleRequest,
     SiteGenerationRequest,
     SiteResponse,
 )
 from src.services.generation_stream import stream_generation
-from src.services.site_cards import get_mock_site, load_site_card, save_site_card
+from src.services.site_cards import get_mock_site, load_site_card, save_site_card, update_site_title
 
 sites_router = APIRouter(tags=["Sites"], prefix="/sites")
 
@@ -84,3 +85,31 @@ async def generate_site(
         stream_generation(data.prompt),
         media_type="text/html",
     )
+
+
+@sites_router.delete(
+    "/delete/{site_id}",
+    summary="Удаление карточки нового сайта",
+    response_model=SiteResponse,
+)
+async def delete_site(data: CreateSiteRequest) -> None:
+    # TO DO сделать функцию удаления сайта
+    pass
+
+
+@sites_router.patch(
+    "/{site_id}",
+    summary="Обновление названия карточки сайта",
+    response_description="Обновлённая карточка сайта",
+    response_model=SiteResponse,
+)
+async def patch_title(
+    data: PatchSiteTitleRequest,
+    site_id: int = Depends(validate_site_id),
+) -> SiteResponse:
+    site = await update_site_title(data.title)
+
+    if site is None:
+        raise HTTPException(status_code=404, detail="Site not found")
+
+    return site
