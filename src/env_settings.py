@@ -58,13 +58,6 @@ class S3Settings(BaseModel):
             url_builder.args["response-content-disposition"] = 'attachment; filename="index.html"'
         return url_builder.url
 
-    @property
-    def base_public_url(self) -> str:
-        """Базовый публичный URL бакета."""
-        url_builder = furl(str(self.endpoint_url))
-        url_builder.path.add(self.bucket_name)
-        return url_builder.url
-
 
 class GotenbergSettings(BaseModel):
     """Настройки клиента Gotenberg для генерации скриншотов."""
@@ -80,6 +73,13 @@ class GotenbergSettings(BaseModel):
 class Settings(BaseSettings):
     """Основные настройки приложения, пути и режимы работы."""
 
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        env_nested_delimiter="__",
+    )
+
     api_prefix: str = "/frontend-api"
     base_url: str = "http://127.0.0.1:8000"
 
@@ -91,69 +91,6 @@ class Settings(BaseSettings):
     frontend_dir: Path = BASE_DIR / "frontend"
     output_dir: Path = BASE_DIR / "output"
 
-    @property
-    def html_output_path(self) -> Path:
-        """Путь к файлу, куда сохраняется результат генерации."""
-        return self.output_dir / "index.html"
-
-    @property
-    def html_stub_path(self) -> Path:
-        """Путь к файлу-заглушке для мок-режима."""
-        return self.stub_dir / "Стегозавры_ Гиганты Юрского периода.html"
-
-    @property
-    def screenshot_stub_path(self) -> Path:
-        """Путь к файлу-заглушке скриншота."""
-        return self.stub_dir / "screenshot.jpg"
-
-    @property
-    def output_screenshot_path(self) -> Path:
-        """Локальный путь для сохранения скриншота."""
-        return self.output_dir / "index.png"
-
-    @property
-    def output_screenshot_url(self) -> str:
-        """Ссылка на локальный сгенерированный скриншот."""
-        url_builder = furl(self.base_url)
-        url_builder.path.add("output")
-        url_builder.path.add("index.png")
-        return url_builder.url
-
-    @property
-    def api_url(self) -> str:
-        """Базовый URL фронтенд-API."""
-        url_builder = furl(self.base_url)
-        url_builder.path.add(self.api_prefix)
-        return url_builder.url
-
-    @property
-    def stub_url(self) -> str:
-        """URL директории со статичными заглушками."""
-        url_builder = furl(self.base_url)
-        url_builder.path.add("stub")
-        return url_builder.url
-
-    @property
-    def output_url(self) -> str:
-        """URL директории с результатами генерации."""
-        url_builder = furl(self.base_url)
-        url_builder.path.add("output")
-        return url_builder.url
-
-    @property
-    def output_index_url(self) -> str:
-        """Прямая ссылка на локальный сгенерированный файл."""
-        url_builder = furl(self.base_url)
-        url_builder.path.add("output")
-        url_builder.path.add("index.html")
-        return url_builder.url
-
-    model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-        env_nested_delimiter="__",
-    )
     deepseek: DeepSeekSettings
     unsplash: UnsplashSettings
     s3: S3Settings | None = None
@@ -167,11 +104,70 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def html_stub_path(self) -> Path:
+        """Путь к файлу-заглушке для мок-режима."""
+        return self.stub_dir / "Стегозавры_ Гиганты Юрского периода.html"
+
+    @property
+    def screenshot_stub_path(self) -> Path:
+        """Путь к файлу-заглушке скриншота."""
+        return self.stub_dir / "screenshot.jpg"
+
+    @property
+    def sites_dir(self) -> Path:
+        """Директория для хранения сайтов."""
+        return self.output_dir / "sites"
+
+    @property
+    def site_registry_path(self) -> Path:
+        """Локальный путь к реестру сайтов."""
+        return self.sites_dir / "index.json"
+
+    @property
+    def site_registry_key(self) -> str:
+        """Ключ реестра сайтов в S3."""
+        return "sites/index.json"
+
+    @property
+    def output_url(self) -> str:
+        """URL директории с результатами генерации."""
+        url_builder = furl(self.base_url)
+        url_builder.path.add("output")
+        return url_builder.url
+
+    @property
     def s3_settings(self) -> S3Settings:
         """Возвращает настройки S3, если хранилище сконфигурировано."""
         if self.s3 is None:
             raise RuntimeError("S3 settings are not configured")
         return self.s3
+
+    def get_site_file_path(self, site_id: int, filename: str) -> Path:
+        """Возвращает локальный путь к файлу сайта."""
+        return self.sites_dir / str(site_id) / filename
+
+    def get_site_storage_key(self, site_id: int, filename: str) -> str:
+        """Возвращает ключ файла сайта в S3."""
+        return f"sites/{site_id}/{filename}"
+
+    def get_site_file_url(
+        self,
+        site_id: int,
+        filename: str,
+        download: bool = False,
+    ) -> str:
+        """Возвращает URL файла сайта в зависимости от режима хранения."""
+        if not self.save_mode:
+            return self.s3_settings.get_object_url(
+                self.get_site_storage_key(site_id, filename),
+                download=download,
+            )
+
+        url_builder = furl(self.output_url)
+        url_builder.path.add("sites")
+        url_builder.path.add(str(site_id))
+        url_builder.path.add(filename)
+        return url_builder.url
 
 
 settings = Settings()  # type: ignore[reportCallIssue]

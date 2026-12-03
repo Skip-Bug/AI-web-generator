@@ -6,13 +6,14 @@ from src.utils.background import run_in_background
 
 
 async def _produce_html(
+    site_id: int,
     prompt: str,
     queue: asyncio.Queue[str | Exception | None],
     consumer_connected: asyncio.Event,
 ) -> None:
     """Генерирует HTML и передаёт чанки в очередь."""
     try:
-        async for chunk in get_html_stream(prompt):
+        async for chunk in get_html_stream(site_id, prompt):
             if consumer_connected.is_set():
                 queue.put_nowait(chunk)
 
@@ -41,7 +42,7 @@ async def _consume_html(
         consumer_connected.clear()
 
 
-def stream_generation(prompt: str) -> AsyncGenerator[str]:
+def stream_generation(site_id: int, prompt: str) -> AsyncGenerator[str]:
     """Запускает генерацию и возвращает поток HTML."""
     queue: asyncio.Queue[str | Exception | None] = asyncio.Queue()
     consumer_connected = asyncio.Event()
@@ -49,6 +50,7 @@ def stream_generation(prompt: str) -> AsyncGenerator[str]:
 
     run_in_background(
         _produce_html(
+            site_id,
             prompt,
             queue,
             consumer_connected,

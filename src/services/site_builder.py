@@ -35,6 +35,7 @@ async def _stream_with_title(
 
 
 async def stream_stub_html(
+    site_id: int,
     file_path: Path,
 ) -> AsyncGenerator[str]:
     """Читает HTML из файла и передаёт его частями."""
@@ -50,14 +51,15 @@ async def stream_stub_html(
             await asyncio.sleep(0.05)
     finally:
         try:
-            await save_html(html_content)
+            await save_html(site_id, html_content)
             print("[DEBUG] Запускаю фоновую задачу скриншота...")
-            run_in_background(take_screenshot(html_content))
+            run_in_background(take_screenshot(site_id, html_content))
         except Exception as exc:
             print(f"[ERROR] Ошибка при сохранении: {exc}")
 
 
 async def stream_page(
+    site_id: int,
     user_prompt: str,
 ) -> AsyncGenerator[str]:
     """Стримит HTML и сохраняет итоговый результат генератора."""
@@ -68,21 +70,21 @@ async def stream_page(
     finally:
         html_code = generator.html_page.html_code
         if is_html_complete(html_code):
-            await save_html(html_code)
+            await save_html(site_id, html_code)
             title = generator.html_page.title
             if title:
-                await update_site_title(title)
+                await update_site_title(site_id, title)
             print(f"[INFO] Название карточки обновлено: {title}")
             print("[DEBUG] Запускаю фоновую задачу скриншота...")
-            run_in_background(take_screenshot(html_code))
+            run_in_background(take_screenshot(site_id, html_code))
         else:
             print("[WARN] Получен неполный HTML. Файл не сохранён.")
 
 
-def get_html_stream(prompt: str) -> AsyncGenerator[str]:
+def get_html_stream(site_id: int, prompt: str) -> AsyncGenerator[str]:
     """Выбирает источник HTML в зависимости от режима работы."""
     if not settings.mock_mode:
-        return stream_page(prompt)
+        return stream_page(site_id, prompt)
 
     if not settings.html_stub_path.is_file():
         raise HTTPException(
@@ -90,4 +92,4 @@ def get_html_stream(prompt: str) -> AsyncGenerator[str]:
             detail="Stub file not found",
         )
 
-    return stream_stub_html(settings.html_stub_path)
+    return stream_stub_html(site_id, settings.html_stub_path)

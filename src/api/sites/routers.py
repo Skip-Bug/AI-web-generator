@@ -1,3 +1,4 @@
+import anyio
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
@@ -8,17 +9,12 @@ from src.api.sites.schemas import (
     SiteGenerationRequest,
     SiteResponse,
 )
+from src.env_settings import settings
 from src.services.generation_stream import stream_generation
-from src.services.site_cards import get_mock_site, load_site_card, save_site_card, update_site_title
+from src.services.site_cards import build_site, get_mock_site, load_site_card, save_site_card, update_site_title
+from src.utils.site_id import get_next_site_id, get_site_ids, save_site_ids, validate_site_id
 
 sites_router = APIRouter(tags=["Sites"], prefix="/sites")
-
-
-def validate_site_id(site_id: int) -> int:
-    """Проверяет, существует ли сайт. Если нет — кидает 404."""
-    if site_id != 1:
-        raise HTTPException(status_code=404, detail="Site not found")
-    return site_id
 
 
 @sites_router.get(
@@ -27,9 +23,21 @@ def validate_site_id(site_id: int) -> int:
     response_description="Список всех сайтов, созданных текущим пользователем",
 )
 async def get_my_sites() -> GeneratedSitesResponse:
-    card = await load_site_card()
-    site = SiteResponse(**card) if card else get_mock_site()
-    return GeneratedSitesResponse(sites=[site])
+    if settings.mock_mode:
+        card = await load_site_card(1)
+        site = SiteResponse(**card) if card else get_mock_site()
+        return GeneratedSitesResponse(sites=[site])
+
+    site_ids = await get_site_ids()
+    sites = []
+
+    for site_id in site_ids:
+        card = await load_site_card(site_id)
+
+        if card is not None:
+            sites.append(SiteResponse(**card))
+
+    return GeneratedSitesResponse(sites=sites)
 
 
 @sites_router.get(
@@ -39,7 +47,7 @@ async def get_my_sites() -> GeneratedSitesResponse:
     response_model=SiteResponse,
 )
 async def get_site(site_id: int = Depends(validate_site_id)) -> SiteResponse:
-    card = await load_site_card()
+    card = await load_site_card(site_id)
     return SiteResponse(**card) if card else get_mock_site()
 
 
@@ -50,10 +58,31 @@ async def get_site(site_id: int = Depends(validate_site_id)) -> SiteResponse:
     response_model=SiteResponse,
 )
 async def create_site(data: CreateSiteRequest) -> SiteResponse:
-    site = get_mock_site().model_copy(update={"prompt": data.prompt})
-    if data.title is not None:
-        site = site.model_copy(update={"title": data.title})
-    await save_site_card(site.model_dump(mode="json"))
+    if settings.mock_mode:
+        site = get_mock_site().model_copy(
+            update={"prompt": data.prompt},
+        )
+
+        if data.title is not None:
+            site = site.model_copy(update={"title": data.title})
+    else:
+        site_id = await get_next_site_id()
+        site = build_site(
+            site_id=site_id,
+            prompt=data.prompt,
+            title=data.title,
+        )
+    with anyio.CancelScope(shield=True):
+        await save_site_card(site.model_dump(mode="json"))
+
+        if settings.mock_mode:
+            return site
+
+        site_ids = await get_site_ids()
+
+        if site.id not in site_ids:
+            await save_site_ids([*site_ids, site.id])
+
     return site
 
 
@@ -82,19 +111,9 @@ async def generate_site(
     site_id: int = Depends(validate_site_id),
 ) -> StreamingResponse:
     return StreamingResponse(
-        stream_generation(data.prompt),
+        stream_generation(site_id, data.prompt),
         media_type="text/html",
     )
-
-
-@sites_router.delete(
-    "/delete/{site_id}",
-    summary="Удаление карточки нового сайта",
-    response_model=SiteResponse,
-)
-async def delete_site(data: CreateSiteRequest) -> None:
-    # TO DO сделать функцию удаления сайта
-    pass
 
 
 @sites_router.patch(
@@ -107,9 +126,21 @@ async def patch_title(
     data: PatchSiteTitleRequest,
     site_id: int = Depends(validate_site_id),
 ) -> SiteResponse:
-    site = await update_site_title(data.title)
+    site = await update_site_title(site_id, data.title)
 
     if site is None:
         raise HTTPException(status_code=404, detail="Site not found")
 
     return site
+
+
+@sites_router.delete(
+    "/{site_id}",
+    summary="Удаление сайта (TODO)",
+)
+async def delete_site(site_id: int) -> None:
+    # TODO: реализовать удаление файлов сайта и обновление реестра.
+    raise HTTPException(
+        status_code=501,
+        detail="Site deletion is not implemented",
+    )
