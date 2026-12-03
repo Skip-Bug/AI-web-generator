@@ -18,6 +18,7 @@ async def generate_screenshot(html_content: str) -> bytes:
     return await gotenberg.screenshot_html(
         index_html=html_content,
         width=settings.gotenberg.width,
+        image_format=settings.gotenberg.format,
         wait_delay=settings.gotenberg.wait_delay,
     )
 
@@ -49,7 +50,7 @@ async def _save_screenshot_local(
     file_content: bytes,
 ) -> None:
     """Сохраняем скриншот локально."""
-    output_path = settings.get_site_file_path(site_id, "index.png")
+    output_path = settings.get_site_file_path(site_id, settings.screenshot_filename)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     await asyncio.to_thread(output_path.write_bytes, file_content)
     logger.info("Сайт %s: скриншот сохранён локально: %s", site_id, output_path.absolute())
@@ -60,13 +61,13 @@ async def _save_screenshot_s3(site_id: int, file_content: bytes) -> None:
     s3_settings = settings.s3_settings
     s3_client = S3Storage.get_initialized_instance()
 
-    screenshot_key = settings.get_site_storage_key(site_id, "index.png")
+    screenshot_key = settings.get_site_storage_key(site_id, settings.screenshot_filename)
 
     await s3_client.put_object(  # type: ignore
         Bucket=s3_settings.bucket_name,
         Key=screenshot_key,
         Body=file_content,
-        ContentType="image/png",
+        ContentType=settings.gotenberg.content_type,
         ContentDisposition="inline",
         CacheControl="no-cache, no-store, must-revalidate",
     )

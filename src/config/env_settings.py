@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from furl import furl
 from pydantic import (
@@ -59,15 +60,28 @@ class S3Settings(BaseModel):
         return url_builder.url
 
 
+ScreenshotFormat = Literal["png", "jpeg", "webp"]
+
+
 class GotenbergSettings(BaseModel):
     """Настройки клиента Gotenberg для генерации скриншотов."""
 
     model_config = ConfigDict(extra="forbid")
     base_url: AnyHttpUrl
+    format: ScreenshotFormat = "png"
     width: PositiveInt = 1000
     timeout: PositiveInt = 30
     max_connections: PositiveInt = 10
     wait_delay: PositiveFloat = 5
+
+    @property
+    def extension(self) -> str:
+        """Расширение файла для этого формата: jpeg → jpg."""
+        return {"jpeg": "jpg"}.get(self.format, self.format)
+
+    @property
+    def content_type(self) -> str:
+        return f"image/{self.format}"
 
 
 class Settings(BaseSettings):
@@ -112,6 +126,11 @@ class Settings(BaseSettings):
     def screenshot_stub_path(self) -> Path:
         """Путь к файлу-заглушке скриншота."""
         return self.stub_dir / "screenshot.jpg"
+
+    @property
+    def screenshot_filename(self) -> str:
+        """Имя файла скриншота с расширением, соответствующим GOTENBERG__FORMAT."""
+        return f"index.{self.gotenberg.extension}"
 
     @property
     def sites_dir(self) -> Path:

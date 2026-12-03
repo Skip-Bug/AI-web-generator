@@ -8,7 +8,13 @@ from aiobotocore.config import AioConfig
 from gotenberg_api import ScreenshotHTMLRequest
 from html_page_generator import AsyncDeepseekClient, AsyncUnsplashClient
 
-from src.config.env_settings import DeepSeekSettings, GotenbergSettings, S3Settings, UnsplashSettings
+from src.config.env_settings import (
+    DeepSeekSettings,
+    GotenbergSettings,
+    S3Settings,
+    ScreenshotFormat,
+    UnsplashSettings,
+)
 from src.utils.s3 import ensure_public_bucket
 
 
@@ -109,21 +115,20 @@ class GotenbergClient(httpx.AsyncClient):
     def get_initialized_instance(cls) -> "GotenbergClient":
         if client := cls._initialized_instance:
             return client
-        raise RuntimeError(
-            "Клиент GotenbergClient не был проинициализирован. "
-        )
+        raise RuntimeError("Клиент GotenbergClient не был проинициализирован. ")
 
     async def screenshot_html(
         self,
         index_html: str,
         width: int,
+        image_format: ScreenshotFormat,
         wait_delay: float = 2.0,
     ) -> bytes:
         """Метод-обертка над ScreenshotHTMLRequest."""
         request = ScreenshotHTMLRequest(
             index_html=index_html,
             width=width,
-            format="png",
+            format=image_format,
             wait_delay=wait_delay,
         )
         return await request.asend(self)

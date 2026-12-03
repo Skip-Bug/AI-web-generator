@@ -44,7 +44,7 @@ def build_site(
             "index.html",
             download=True,
         ),
-        screenshot_url=settings.get_site_file_url(site_id, "index.png"),
+        screenshot_url=settings.get_site_file_url(site_id, settings.screenshot_filename),
     )
 
 
