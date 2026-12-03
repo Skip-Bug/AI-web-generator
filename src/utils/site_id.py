@@ -4,7 +4,7 @@ import json
 from botocore.exceptions import ClientError
 from fastapi import HTTPException
 
-from src.env_settings import settings
+from src.config.env_settings import settings
 from src.services.clients import S3Storage
 
 

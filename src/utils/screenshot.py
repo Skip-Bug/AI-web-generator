@@ -4,7 +4,8 @@ import asyncio
 
 from anyio import CancelScope
 
-from src.env_settings import settings
+from src.config.env_settings import settings
+from src.config.logging_settings import logger
 from src.services.clients import GotenbergClient, S3Storage
 
 
@@ -34,13 +35,13 @@ async def save_screenshot(site_id: int, file_content: bytes) -> None:
 
 async def take_screenshot(site_id: int, html_code: str) -> None:
     """Фоновая задача: Создаёт скриншот и сохраняет его локально или в S3."""
-    print("[DEBUG] take_screenshot: старт")
+    logger.debug("Сайт %s: take_screenshot старт", site_id)
     try:
         screenshot_bytes = await generate_screenshot(html_code)
-        print(f"[DEBUG] take_screenshot: получено байт {len(screenshot_bytes)}")
+        logger.debug("Сайт %s: скриншот получен, байт %s", site_id, len(screenshot_bytes))
         await save_screenshot(site_id, screenshot_bytes)
-    except Exception as exc:
-        print(f"[ERROR] Ошибка при создании/сохранении скриншота: {exc}")
+    except Exception:
+        logger.exception("Сайт %s: ошибка при создании/сохранении скриншота", site_id)
 
 
 async def _save_screenshot_local(
@@ -51,7 +52,7 @@ async def _save_screenshot_local(
     output_path = settings.get_site_file_path(site_id, "index.png")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     await asyncio.to_thread(output_path.write_bytes, file_content)
-    print(f"[INFO] Скриншот сохранён локально: {output_path.absolute()}")
+    logger.info("Сайт %s: скриншот сохранён локально: %s", site_id, output_path.absolute())
 
 
 async def _save_screenshot_s3(site_id: int, file_content: bytes) -> None:
@@ -69,4 +70,9 @@ async def _save_screenshot_s3(site_id: int, file_content: bytes) -> None:
         ContentDisposition="inline",
         CacheControl="no-cache, no-store, must-revalidate",
     )
-    print(f"[INFO] Скриншот сохранён в S3: {s3_settings.bucket_name}/{screenshot_key}")
+    logger.info(
+        "Сайт %s: скриншот сохранён в S3: %s/%s",
+        site_id,
+        s3_settings.bucket_name,
+        screenshot_key,
+    )

@@ -4,7 +4,8 @@ import asyncio
 
 from anyio import CancelScope
 
-from src.env_settings import settings
+from src.config.env_settings import settings
+from src.config.logging_settings import logger
 from src.services.clients import S3Storage
 
 
@@ -19,7 +20,7 @@ async def save_html(
         if settings.save_mode:
             await _save_local(site_id, html_content)
         else:
-            # TO DO: добавить резервное сохранение если нет соединения с хранилищем
+            # TODO: добавить резервное сохранение если нет соединения с хранилищем
             await _save_s3(site_id, html_content)
 
 
@@ -35,7 +36,7 @@ async def _save_local(
         html_content,
         encoding="utf-8",
     )
-    print(f"[INFO] HTML сохранён локально: {output_path.absolute()}")
+    logger.info("Сайт %s: HTML сохранён локально: %s", site_id, output_path.absolute())
 
 
 async def _save_s3(site_id: int, html_content: str) -> None:
@@ -52,4 +53,9 @@ async def _save_s3(site_id: int, html_content: str) -> None:
         ContentType="text/html",
         ContentDisposition="inline",
     )
-    print(f"[INFO] HTML сохранён в S3: {s3_settings.bucket_name}/{storage_key}")
+    logger.info(
+        "Сайт %s: HTML сохранён в S3: %s/%s",
+        site_id,
+        s3_settings.bucket_name,
+        storage_key,
+    )

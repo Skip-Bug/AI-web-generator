@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import Coroutine
 from typing import Any
 
+from src.config.logging_settings import logger
+
 BACKGROUND_TASKS: set[asyncio.Task[None]] = set()
 
 
@@ -35,4 +37,8 @@ def _on_task_done(task: asyncio.Task[None]) -> None:
         return
 
     if exception := task.exception():
-        print(f"[ERROR] Background task failed: {exception!r}")
+        logger.error(
+            "Фоновая задача завершилась с ошибкой: %r",
+            exception,
+            exc_info=exception,
+        )

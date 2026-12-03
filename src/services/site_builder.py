@@ -5,7 +5,8 @@ from pathlib import Path
 from fastapi import HTTPException
 from html_page_generator import AsyncPageGenerator
 
-from src.env_settings import settings
+from src.config.env_settings import settings
+from src.config.logging_settings import logger
 from src.services.site_cards import update_site_title
 from src.utils.background import run_in_background
 from src.utils.html_storage import save_html
@@ -18,6 +19,7 @@ def is_html_complete(html_code: str | None) -> bool:
 
 
 async def _stream_with_title(
+    site_id: int,
     generator: AsyncPageGenerator,
     user_prompt: str,
 ) -> AsyncGenerator[str]:
@@ -28,7 +30,7 @@ async def _stream_with_title(
             continue
 
         if not title_logged and generator.html_page.title:
-            print(f"[INFO] Заголовок: {generator.html_page.title}\n")
+            logger.info("Сайт %s, заголовок: %s", site_id, generator.html_page.title)
             title_logged = True
 
         yield chunk
@@ -52,10 +54,10 @@ async def stream_stub_html(
     finally:
         try:
             await save_html(site_id, html_content)
-            print("[DEBUG] Запускаю фоновую задачу скриншота...")
+            logger.debug("Сайт %s: запускаю фоновую задачу скриншота", site_id)
             run_in_background(take_screenshot(site_id, html_content))
-        except Exception as exc:
-            print(f"[ERROR] Ошибка при сохранении: {exc}")
+        except Exception:
+            logger.exception("Сайт %s: ошибка при сохранении HTML", site_id)
 
 
 async def stream_page(
@@ -65,7 +67,7 @@ async def stream_page(
     """Стримит HTML и сохраняет итоговый результат генератора."""
     generator = AsyncPageGenerator(debug_mode=settings.debug)
     try:
-        async for chunk in _stream_with_title(generator, user_prompt):
+        async for chunk in _stream_with_title(site_id, generator, user_prompt):
             yield chunk
     finally:
         html_code = generator.html_page.html_code
@@ -74,11 +76,11 @@ async def stream_page(
             title = generator.html_page.title
             if title:
                 await update_site_title(site_id, title)
-            print(f"[INFO] Название карточки обновлено: {title}")
-            print("[DEBUG] Запускаю фоновую задачу скриншота...")
+                logger.info("Сайт %s: карточка обновлена — %s", site_id, title)
+            logger.debug("Сайт %s: запускаю фоновую задачу скриншота", site_id)
             run_in_background(take_screenshot(site_id, html_code))
         else:
-            print("[WARN] Получен неполный HTML. Файл не сохранён.")
+            logger.warning("Сайт %s: получен неполный HTML. Файл не сохранён.", site_id)
 
 
 def get_html_stream(site_id: int, prompt: str) -> AsyncGenerator[str]:

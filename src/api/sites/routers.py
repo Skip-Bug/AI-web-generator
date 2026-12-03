@@ -9,7 +9,7 @@ from src.api.sites.schemas import (
     SiteGenerationRequest,
     SiteResponse,
 )
-from src.env_settings import settings
+from src.config.env_settings import settings
 from src.services.generation_stream import stream_generation
 from src.services.site_cards import build_site, get_mock_site, load_site_card, save_site_card, update_site_title
 from src.utils.site_id import get_next_site_id, get_site_ids, save_site_ids, validate_site_id

@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 
-from src.env_settings import settings
+from src.config.env_settings import settings
 
 docs_router = APIRouter(include_in_schema=False)
 

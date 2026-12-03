@@ -8,7 +8,7 @@ from aiobotocore.config import AioConfig
 from gotenberg_api import ScreenshotHTMLRequest
 from html_page_generator import AsyncDeepseekClient, AsyncUnsplashClient
 
-from src.env_settings import DeepSeekSettings, GotenbergSettings, S3Settings, UnsplashSettings
+from src.config.env_settings import DeepSeekSettings, GotenbergSettings, S3Settings, UnsplashSettings
 from src.utils.s3 import ensure_public_bucket
 
 

@@ -5,7 +5,7 @@ from datetime import datetime
 from botocore.exceptions import ClientError
 
 from src.api.sites.schemas import SiteResponse
-from src.env_settings import settings
+from src.config.env_settings import settings
 from src.services.clients import S3Storage
 
 
