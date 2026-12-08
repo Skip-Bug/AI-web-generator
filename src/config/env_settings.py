@@ -50,13 +50,17 @@ class S3Settings(BaseModel):
     read_timeout: PositiveInt = 60
     max_pool_connections: PositiveInt = 10
 
-    def get_object_url(self, key: str, download: bool = False) -> str:
-        """Возвращает публичную ссылку на конкретный файл в бакете."""
+    def get_object_url(self, key: str) -> str:
+        """Возвращает публичную ссылку для просмотра объекта."""
         url_builder = furl(str(self.endpoint_url))
         url_builder.path.add(self.bucket_name)
         url_builder.path.add(key)
-        if download:
-            url_builder.args["response-content-disposition"] = 'attachment; filename="index.html"'
+        return url_builder.url
+
+    def get_download_url(self, key: str) -> str:
+        """Возвращает публичную ссылку для скачивания HTML-файла."""
+        url_builder = furl(self.get_object_url(key))
+        url_builder.args["response-content-disposition"] = 'attachment; filename="index.html"'
         return url_builder.url
 
 
@@ -95,7 +99,7 @@ class Settings(BaseSettings):
     )
 
     api_prefix: str = "/frontend-api"
-    base_url: str = "http://127.0.0.1:8000"
+    base_url: AnyHttpUrl = AnyHttpUrl("http://127.0.0.1:8000")
 
     debug: bool = False
     mock_mode: bool = False
@@ -150,7 +154,7 @@ class Settings(BaseSettings):
     @property
     def output_url(self) -> str:
         """URL директории с результатами генерации."""
-        url_builder = furl(self.base_url)
+        url_builder = furl(str(self.base_url))
         url_builder.path.add("output")
         return url_builder.url
 
@@ -169,24 +173,26 @@ class Settings(BaseSettings):
         """Возвращает ключ файла сайта в S3."""
         return f"sites/{site_id}/{filename}"
 
-    def get_site_file_url(
-        self,
-        site_id: int,
-        filename: str,
-        download: bool = False,
-    ) -> str:
+    def get_site_file_url(self, site_id: int, filename: str) -> str:
         """Возвращает URL файла сайта в зависимости от режима хранения."""
         if not self.save_mode:
-            return self.s3_settings.get_object_url(
-                self.get_site_storage_key(site_id, filename),
-                download=download,
+            storage_key = self.get_site_storage_key(site_id, filename)
+            return self.s3_settings.get_object_url(storage_key)
+
+        storage_key = furl(self.output_url)
+        storage_key.path.add("sites")
+        storage_key.path.add(str(site_id))
+        storage_key.path.add(filename)
+        return storage_key.url
+
+    def get_site_download_url(self, site_id: int) -> str:
+        """Возвращает ссылку для скачивания HTML-файла сайта."""
+        if not self.save_mode:
+            return self.s3_settings.get_download_url(
+                self.get_site_storage_key(site_id, "index.html"),
             )
 
-        url_builder = furl(self.output_url)
-        url_builder.path.add("sites")
-        url_builder.path.add(str(site_id))
-        url_builder.path.add(filename)
-        return url_builder.url
+        return self.get_site_file_url(site_id, "index.html")
 
 
 settings = Settings()  # type: ignore[reportCallIssue]

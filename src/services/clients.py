@@ -20,16 +20,16 @@ from src.utils.s3 import ensure_public_bucket
 
 @asynccontextmanager
 async def build_unsplash_client(
-    s: UnsplashSettings,
+    settings: UnsplashSettings,
 ) -> AsyncGenerator[AsyncUnsplashClient]:
     """Инициализирует unspash клиент"""
     kwargs = {}
-    if s.proxy:
-        kwargs["proxy"] = str(s.proxy)
+    if settings.proxy:
+        kwargs["proxy"] = str(settings.proxy)
     async with AsyncUnsplashClient.setup(
-        s.api_key.get_secret_value(),
-        timeout=s.timeout,
-        limits=httpx.Limits(max_connections=s.max_connections),
+        settings.api_key.get_secret_value(),
+        timeout=settings.timeout,
+        limits=httpx.Limits(max_connections=settings.max_connections),
         **kwargs,
     ):
         yield AsyncUnsplashClient.get_initialized_instance()
@@ -37,18 +37,18 @@ async def build_unsplash_client(
 
 @asynccontextmanager
 async def build_deepseek_client(
-    s: DeepSeekSettings,
+    settings: DeepSeekSettings,
 ) -> AsyncGenerator[AsyncDeepseekClient]:
     """Инициализирует deepseek клиент"""
     kwargs: dict[str, str] = {}
-    if s.base_url:
-        kwargs["deepseek_base_url"] = str(s.base_url)
-    if s.model:
-        kwargs["deepseek_model"] = s.model
+    if settings.base_url:
+        kwargs["deepseek_base_url"] = str(settings.base_url)
+    if settings.model:
+        kwargs["deepseek_model"] = settings.model
     async with AsyncDeepseekClient.setup(
-        s.api_key.get_secret_value(),
-        timeout=s.timeout,
-        limits=httpx.Limits(max_connections=s.max_connections),
+        settings.api_key.get_secret_value(),
+        timeout=settings.timeout,
+        limits=httpx.Limits(max_connections=settings.max_connections),
         **kwargs,
     ):
         yield AsyncDeepseekClient.get_initialized_instance()
@@ -61,27 +61,27 @@ class S3Storage:
 
     @classmethod
     @asynccontextmanager
-    async def setup(cls, s: S3Settings) -> AsyncGenerator[None]:
+    async def setup(cls, settings: S3Settings) -> AsyncGenerator[None]:
         """Инициализирует клиент S3 при старте приложения."""
         config = AioConfig(
-            connect_timeout=s.connect_timeout,
-            read_timeout=s.read_timeout,
-            max_pool_connections=s.max_pool_connections,
+            connect_timeout=settings.connect_timeout,
+            read_timeout=settings.read_timeout,
+            max_pool_connections=settings.max_pool_connections,
         )
         session = aioboto3.Session()
 
         async with session.client(
             "s3",
-            endpoint_url=str(s.endpoint_url),
-            aws_access_key_id=s.access_key_id.get_secret_value(),
-            aws_secret_access_key=s.secret_access_key.get_secret_value(),
-            region_name=s.region_name,
+            endpoint_url=str(settings.endpoint_url),
+            aws_access_key_id=settings.access_key_id.get_secret_value(),
+            aws_secret_access_key=settings.secret_access_key.get_secret_value(),
+            region_name=settings.region_name,
             config=config,
         ) as client:
             cls._instance = client
 
             try:
-                await ensure_public_bucket(client, s.bucket_name)
+                await ensure_public_bucket(client, settings.bucket_name)
                 yield
             finally:
                 cls._instance = None
@@ -95,17 +95,17 @@ class S3Storage:
 
 
 class GotenbergClient(httpx.AsyncClient):
-    """Синглтон-клиент для Gotenberg по образцу остальных клиентов."""
+    """Синглтон-клиент для Gotenberg."""
 
     _initialized_instance: "GotenbergClient | None" = None
 
     @classmethod
     @asynccontextmanager
-    async def setup(cls, s: GotenbergSettings) -> AsyncGenerator[None]:
+    async def setup(cls, settings: GotenbergSettings) -> AsyncGenerator[None]:
         cls._initialized_instance = cls(
-            base_url=str(s.base_url),
-            timeout=s.timeout,
-            limits=httpx.Limits(max_connections=s.max_connections),
+            base_url=str(settings.base_url),
+            timeout=settings.timeout,
+            limits=httpx.Limits(max_connections=settings.max_connections),
         )
         async with cls._initialized_instance:
             yield

@@ -39,11 +39,7 @@ def build_site(
         created_at=created_at if created_at is not None else now,
         updated_at=updated_at if updated_at is not None else now,
         html_code_url=settings.get_site_file_url(site_id, "index.html"),
-        html_code_download_url=settings.get_site_file_url(
-            site_id,
-            "index.html",
-            download=True,
-        ),
+        html_code_download_url=settings.get_site_download_url(site_id),
         screenshot_url=settings.get_site_file_url(site_id, settings.screenshot_filename),
     )
 

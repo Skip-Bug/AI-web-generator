@@ -1,17 +1,21 @@
 # 🚀 FastAI — AI Web Generator
+
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Pydantic](https://img.shields.io/badge/Pydantic-2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
 [![uv](https://img.shields.io/badge/uv-package%20manager-DE5FA3?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![Ruff](https://img.shields.io/badge/Ruff-linter-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 [![pre-commit](https://img.shields.io/badge/pre--commit-hooks-D7FF64)](https://pre-commit.com/)
-[![Lint](https://github.com/skislyakow/fastai-api/actions/workflows/lint.yml/badge.svg)](https://github.com/skislyakow/fastai-api/actions/workflows/lint.yml)
+[![Ruff Lint](https://github.com/Skip-Bug/AI-web-generator/actions/workflows/ruff.yml/badge.svg)](https://github.com/Skip-Bug/AI-web-generator/actions/workflows/ruff.yml)
 
 [![DeepSeek](https://img.shields.io/badge/DeepSeek-LLM-4D6BFE)](https://platform.deepseek.com/)
 [![Unsplash](https://img.shields.io/badge/Unsplash-images-111111?logo=unsplash&logoColor=white)](https://unsplash.com/developers)
 [![MinIO](https://img.shields.io/badge/MinIO-S3%20storage-C72E49?logo=minio&logoColor=white)](https://min.io/)
 [![Gotenberg](https://img.shields.io/badge/Gotenberg-screenshots-2E7D32)](https://gotenberg.dev/)
-> Генератор веб-приложений на базе искусственного интеллекта
+
+---
+
+FastAI — это веб-сервис на базе DeepSeek, который использует AI для создания и генерации интерактивных веб-страниц. Проект превращает текстовое описание в готовый сайт. Вы пишете промпт на естественном языке (например, «Сделай сайт про динозавров»), а система генерирует полноценную HTML-страницу с адаптивным дизайном, стилями и изображениями (через API Unsplash). Результат транслируется в реальном времени, сохраняется в S3 или локально, а также автоматически создаётся скриншот готовой страницы (с помощью Gotenberg).
 
 ---
 
